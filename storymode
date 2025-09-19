@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Story Mode Typing — Improved</title>
+<style>
+  /* Base resets */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --bg-1: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+    --card-bg: rgba(255,255,255,0.95);
+    --muted: #718096;
+    --accent: #4299e1;
+    --success: #48bb78;
+    --danger: #f56565;
+    --glass: rgba(255,255,255,0.6);
+    --mono: "Courier New", monospace;
+    --radius: 12px;
+    --shadow: 0 16px 32px rgba(2,6,23,0.12);
+  }
+
+  html,body{ height:100%; font-family: Georgia, serif; background:var(--bg-1); color:#111; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+
+  .container{
+    max-width:980px; width:95%; margin:28px auto; background:var(--card-bg); border-radius:20px; box-shadow:var(--shadow); overflow:hidden;
+  }
+
+  /* Header */
+  .header{
+    background: linear-gradient(90deg,#4facfe 0%,#00f2fe 100%);
+    padding:28px 24px; color:#fff; text-align:center;
+  }
+  .header h1{ font-size:2.2rem; margin-bottom:8px; text-shadow:1px 1px 6px rgba(0,0,0,0.18); }
+  .header p{ opacity:0.95; font-size:1rem; }
+
+  .learning-objectives{
+    margin-top:18px; padding:14px; background: rgba(255,255,255,0.08); border-radius:10px; display:inline-block;
+  }
+  .learning-objectives h3{ font-size:1rem; margin-bottom:6px; }
+  .learning-objectives p{ font-size:0.92rem; opacity:0.95; }
+
+  .story-content { padding:28px; }
+
+  /* chapter header */
+  .chapter-header { text-align:center; margin-bottom:20px; }
+  .chapter-title{ font-size:1.4rem; color:#2d3748; margin-bottom:8px; }
+  .chapter-meta{ display:flex; gap:18px; justify-content:center; flex-wrap:wrap; align-items:center; margin-bottom:10px; color:var(--muted); }
+  .age-group{ padding:4px 10px; border-radius:20px; background:#e6fffa; color:#319795; font-weight:600; font-size:0.9rem; }
+
+  /* progress */
+  .progress-bar{ width:100%; height:8px; background:#e2e8f0; border-radius:6px; overflow:hidden; margin:12px 0; }
+  .progress-fill{ height:100%; background:linear-gradient(90deg,var(--success),#2f855a); width:0%; transition:width .28s linear; }
+
+  .word-counter{ color:var(--muted); font-size:0.9rem; margin-top:6px; }
+
+  /* story text */
+  .story-text{ font-size:1.05rem; line-height:1.8; padding:18px; background:#f7fafc; border-radius:var(--radius); border-left:5px solid var(--accent); margin-bottom:16px; color:#1a202c; }
+
+  /* typing area */
+  .typing-area{ position:relative; margin-bottom:12px; }
+  .typing-input{ width:100%; padding:18px; font-size:1rem; border:3px solid #e2e8f0; border-radius:12px; outline:none; font-family:var(--mono); min-height:110px; resize:vertical; transition:box-shadow .25s, border-color .25s; background:white; color:#0b1220; }
+  .typing-input:focus{ border-color:var(--accent); box-shadow:0 10px 30px rgba(66,153,225,0.12); }
+  .typing-input.correct{ border-color:var(--success); box-shadow:0 10px 30px rgba(72,187,120,0.14); background: linear-gradient(180deg, rgba(72,187,120,0.02), transparent); }
+  .typing-input.error{ border-color:var(--danger); box-shadow:0 10px 30px rgba(245,101,101,0.12); background: linear-gradient(180deg, rgba(245,101,101,0.02), transparent); }
+
+  .feedback-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:8px; }
+  .feedback-text{ font-size:0.95rem; color:var(--muted); display:inline-flex; align-items:center; gap:8px; }
+  .feedback-text.positive{ color:var(--success); }
+  .feedback-text.negative{ color:var(--danger); }
+
+  /* stats */
+  .stats{ display:grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap:14px; margin:18px 0; }
+  .stat-card{ background:white; padding:16px; border-radius:10px; text-align:center; box-shadow:0 6px 18px rgba(2,6,23,0.06); border:1px solid rgba(2,6,23,0.03); }
+  .stat-value{ font-size:1.6rem; font-weight:700; color:var(--accent); margin-bottom:4px; }
+  .stat-label{ color:var(--muted); font-size:0.82rem; text-transform:uppercase; letter-spacing:0.8px; }
+
+  /* controls */
+  .controls{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ padding:10px 18px; border-radius:10px; border:none; cursor:pointer; font-weight:700; letter-spacing:0.6px; text-transform:uppercase; }
+  .btn-primary{ background:linear-gradient(45deg,var(--accent),#3182ce); color:white; }
+  .btn-secondary{ background:linear-gradient(45deg,var(--success),#2f855a); color:white; }
+  .btn-outline{ background:transparent; border:2px solid var(--accent); color:var(--accent); }
+
+  .btn:active{ transform:translateY(0); }
+  .btn:hover{ transform:translateY(-3px); box-shadow:0 10px 20px rgba(0,0,0,0.08); }
+
+  /* achievements */
+  .achievements-panel{ display:none; margin-top:18px; padding:14px; border-radius:12px; background:linear-gradient(135deg,#fff 0%, #f0f8ff 100%); }
+  .badges-container{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .badge{ padding:10px 12px; border-radius:10px; background:#fff; border:1px solid rgba(2,6,23,0.06); box-shadow:0 6px 18px rgba(2,6,23,0.04); font-weight:700; display:inline-flex; gap:8px; align-items:center; animation:badgeIn .45s ease; }
+  @keyframes badgeIn { from { transform: translateY(10px); opacity:0 } to { transform:translateY(0); opacity:1 } }
+
+  .chapter-complete{ text-align:center; padding:20px; background:linear-gradient(135deg,var(--success),#2f855a); color:white; border-radius:10px; margin-top:12px; display:none; }
+
+  /* accessibility row */
+  .accessibility-controls{ margin-top:14px; border-radius:10px; padding:12px; background:rgba(246,252,255,0.5); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .controls-row{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+
+  .control-group{ display:flex; gap:8px; align-items:center; }
+
+  input[type="range"] { appearance:none; height:6px; border-radius:6px; background:#e2e8f0; }
+  input[type="range"]::-webkit-slider-thumb { appearance:none; width:18px; height:18px; border-radius:50%; background:var(--accent); cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.14); }
+
+  /* small screens */
+  @media (max-width:640px){
+    .header h1{ font-size:1.5rem; }
+    .story-text{ font-size:1rem; }
+    .typing-input{ min-height:80px; max-height:220px; font-size:0.96rem; }
+    .controls{ gap:8px; }
+  }
+
+  /* DARK MODE */
+  body.dark-mode{
+    background: linear-gradient(135deg,#0f1724 0%, #0b1220 100%);
+    color:#e6eef6;
+  }
+  body.dark-mode .container{ background: rgba(16,24,36,0.92); color:#e6eef6; }
+  body.dark-mode .story-text{ background:#0b1220; color:#dbeafe; border-left-color:#60a5fa; }
+  body.dark-mode .stat-card{ background:#071024; border:1px solid rgba(255,255,255,0.03); }
+  body.dark-mode .typing-input{ background:#021022; color:#dbeafe; border-color:rgba(255,255,255,0.04); }
+  body.dark-mode .learning-objectives{ background: rgba(255,255,255,0.03); }
+  body.dark-mode .accessibility-controls{ background: rgba(255,255,255,0.02); }
+  body.dark-mode .achievements-panel{ background: linear-gradient(135deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); }
+
+  /* subtle typing cursor pulse for focus state (decorative) */
+  .typing-cursor{ display:inline-block; width:2px; height:1.2em; background:var(--accent); animation:pulse 1s infinite; margin-left:3px; vertical-align:bottom; }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:0.35} }
+</style>
+</head>
+<body>
+  <div class="container" role="application" aria-labelledby="appTitle">
+    <div class="header">
+      <h1 id="appTitle">Story Mode Typing</h1>
+      <p>Adventure awaits — type along to improve speed and focus.</p>
+      <div class="learning-objectives" aria-hidden="false">
+        <h3>📚 Learning Objectives</h3>
+        <p>Improve accuracy, build speed, and strengthen reading through bite-sized stories.</p>
+      </div>
+    </div>
+
+    <div class="story-content">
+      <div class="chapter-header">
+        <h2 class="chapter-title" id="chapterTitle">Loading...</h2>
+
+        <div class="chapter-meta">
+          <div class="difficulty-indicator" aria-hidden="true">
+            <span>Difficulty:</span>
+            <div class="difficulty-dot" id="dot1" style="width:8px;height:8px;border-radius:50%;background:#cbd5e0;margin-left:8px;"></div>
+            <div class="difficulty-dot" id="dot2" style="width:8px;height:8px;border-radius:50%;background:#cbd5e0;"></div>
+            <div class="difficulty-dot" id="dot3" style="width:8px;height:8px;border-radius:50%;background:#cbd5e0;"></div>
+            <span class="difficulty-label" id="difficultyLabel" style="margin-left:10px;"></span>
+          </div>
+          <div class="age-group" id="ageGroup">—</div>
+        </div>
+
+        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Chapter progress">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="word-counter" aria-live="polite">
+          <span id="wordsTyped">0</span> / <span id="totalWords">0</span> words
+        </div>
+      </div>
+
+      <div class="story-text" id="storyText" aria-live="polite">Loading story...</div>
+
+      <div class="typing-area">
+        <textarea id="typingInput" class="typing-input" placeholder="Start the chapter with Start Chapter..." aria-label="Typing input" disabled></textarea>
+        <div class="feedback-row" aria-live="polite">
+          <div id="feedback" class="feedback-text">Press Start to begin.</div>
+          <div id="progressPercent" class="feedback-text">0%</div>
+        </div>
+      </div>
+
+      <div class="stats" aria-hidden="false">
+        <div class="stat-card">
+          <div class="stat-value" id="wpmValue">0</div>
+          <div class="stat-label">WPM</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="accuracyValue">100%</div>
+          <div class="stat-label">Accuracy</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="progressValue">0%</div>
+          <div class="stat-label">Progress</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="chapterValue">1</div>
+          <div class="stat-label">Chapter</div>
+        </div>
+      </div>
+
+      <div class="chapter-complete" id="chapterComplete" role="status" aria-live="polite">
+        <h3>Chapter Complete! 🎉</h3>
+        <p>Great job — keep practicing to get even faster.</p>
+      </div>
+
+      <div class="achievements-panel" id="achievementsPanel" aria-live="polite">
+        <h3>🏆 Achievements Unlocked</h3>
+        <div class="badges-container" id="badgesContainer"></div>
+      </div>
+
+      <div class="accessibility-controls" role="region" aria-label="Accessibility options">
+        <div class="controls-row">
+          <div class="control-group">
+            <label for="fontSizeSlider">Font Size:</label>
+            <input id="fontSizeSlider" type="range" min="14" max="22" step="2" value="18" aria-label="Font size" />
+            <span id="fontSizeValue">18px</span>
+          </div>
+          <div class="control-group">
+            <button id="themeToggle" class="btn btn-outline" aria-pressed="false">🌙 Dark Mode</button>
+          </div>
+          <div class="control-group">
+            <button id="audioToggle" class="btn btn-outline" aria-pressed="false">🔊 Audio Narration</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls" role="toolbar" aria-label="Chapter controls">
+        <button class="btn btn-primary" id="startBtn">Start Chapter</button>
+        <button class="btn btn-secondary" id="nextBtn" style="display:none;">Next Chapter</button>
+        <button class="btn btn-outline" id="resetBtn">Reset Progress</button>
+        <button class="btn btn-outline" id="pauseBtn" style="display:none;">Pause</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* Story Mode — improved UX + fixes */
+class StoryModeTyping {
+  constructor() {
+    /* story data */
+    this.stories = [
+      {
+        title: "Chapter 1: The Mysterious Library",
+        text: "Welcome to the old library downtown. The ancient building creaks with every step you take across the worn wooden floors. Dust motes dance in the golden afternoon sunlight that streams through tall, arched windows. You notice something peculiar about one particular bookshelf in the corner.",
+        difficulty: 1,
+        difficultyLabel: "Beginner",
+        ageGroup: "Ages 8-12"
+      },
+      {
+        title: "Chapter 2: The Hidden Passage",
+        text: "Behind the bookshelf, you discover a narrow passageway that seems to stretch into darkness. Your curiosity overwhelms your caution as you squeeze through the opening. The air grows cooler, and you hear the faint echo of dripping water somewhere ahead. Ancient symbols are carved into the stone walls, glowing with an otherworldly light.",
+        difficulty: 2,
+        difficultyLabel: "Intermediate",
+        ageGroup: "Ages 10-15"
+      },
+      {
+        title: "Chapter 3: The Underground Chamber",
+        text: "The passage opens into a vast underground chamber filled with crystalline formations that pulse with bioluminescent energy. In the center stands an ornate pedestal holding what appears to be an ancient manuscript. As you approach, the crystals brighten, revealing intricate murals depicting a civilization long forgotten by the world above.",
+        difficulty: 3,
+        difficultyLabel: "Advanced",
+        ageGroup: "Ages 13+"
+      },
+      {
+        title: "Chapter 4: The Keeper's Warning",
+        text: "A voice echoes through the chamber, speaking in an archaic dialect that somehow you understand perfectly. 'Seeker of knowledge,' it intones, 'you have found the Archive of Forgotten Wisdom. But beware, for knowledge without understanding can lead to ruin. The manuscript you seek contains the location of seven more libraries, each hiding pieces of humanity's lost history.'",
+        difficulty: 3,
+        difficultyLabel: "Advanced",
+        ageGroup: "Ages 13+"
+      }
+    ];
+
+    /* state */
+    this.currentChapter = 0;
+    this.isTyping = false;
+    this.startTime = null;
+    this.currentText = '';
+    this.achievements = [];
+    this.audioEnabled = false;
+
+    this.initElements();
+    this.loadChapter();
+    this.bindEvents();
+  }
+
+  initElements() {
+    this.chapterTitle = document.getElementById('chapterTitle');
+    this.storyText = document.getElementById('storyText');
+    this.typingInput = document.getElementById('typingInput');
+    this.progressFill = document.getElementById('progressFill');
+    this.wpmValue = document.getElementById('wpmValue');
+    this.accuracyValue = document.getElementById('accuracyValue');
+    this.progressValue = document.getElementById('progressValue');
+    this.chapterValue = document.getElementById('chapterValue');
+    this.chapterComplete = document.getElementById('chapterComplete');
+    this.startBtn = document.getElementById('startBtn');
+    this.nextBtn = document.getElementById('nextBtn');
+    this.resetBtn = document.getElementById('resetBtn');
+    this.pauseBtn = document.getElementById('pauseBtn');
+    this.difficultyLabel = document.getElementById('difficultyLabel');
+    this.ageGroup = document.getElementById('ageGroup');
+    this.wordsTyped = document.getElementById('wordsTyped');
+    this.totalWords = document.getElementById('totalWords');
+    this.achievementsPanel = document.getElementById('achievementsPanel');
+    this.badgesContainer = document.getElementById('badgesContainer');
+    this.feedback = document.getElementById('feedback');
+    this.progressPercent = document.getElementById('progressPercent');
+
+    // accessibility controls
+    this.fontSizeSlider = document.getElementById('fontSizeSlider');
+    this.fontSizeValue = document.getElementById('fontSizeValue');
+    this.themeToggle = document.getElementById('themeToggle');
+    this.audioToggle = document.getElementById('audioToggle');
+  }
+
+  loadChapter() {
+    const chapter = this.stories[this.currentChapter];
+    this.chapterTitle.textContent = chapter.title;
+    this.storyText.textContent = chapter.text;
+    this.currentText = chapter.text;
+    this.chapterValue.textContent = String(this.currentChapter + 1);
+    this.difficultyLabel.textContent = chapter.difficultyLabel;
+    this.ageGroup.textContent = chapter.ageGroup;
+
+    // set dots
+    document.getElementById('dot1').style.background = (chapter.difficulty >= 1) ? '#4299e1' : '#cbd5e0';
+    document.getElementById('dot2').style.background = (chapter.difficulty >= 2) ? '#4299e1' : '#cbd5e0';
+    document.getElementById('dot3').style.background = (chapter.difficulty >= 3) ? '#4299e1' : '#cbd5e0';
+
+    // word counters: compute total words robustly
+    const totalWords = chapter.text.trim().split(/\s+/).length;
+    this.totalWords.textContent = totalWords;
+    this.wordsTyped.textContent = 0;
+
+    this.resetStats();
+
+    // read story if audio enabled
+    if (this.audioEnabled && 'speechSynthesis' in window) this.readStory(this.currentText);
+  }
+
+  bindEvents() {
+    this.startBtn.addEventListener('click', () => this.startChapter());
+    this.nextBtn.addEventListener('click', () => this.nextChapter());
+    this.resetBtn.addEventListener('click', () => this.resetProgress());
+    this.pauseBtn.addEventListener('click', () => this.pauseChapter());
+    this.typingInput.addEventListener('input', (e) => this.handleTyping(e));
+    this.typingInput.addEventListener('keydown', (e) => { if (e.key === 'Tab') e.preventDefault(); });
+
+    // accessibility events
+    this.fontSizeSlider.addEventListener('input', (e) => {
+      const size = e.target.value + 'px';
+      document.body.style.fontSize = size;
+      this.storyText.style.fontSize = size;
+      this.typingInput.style.fontSize = size;
+      this.fontSizeValue.textContent = size;
+    });
+
+    this.themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark-mode');
+      const isDark = document.body.classList.contains('dark-mode');
+      this.themeToggle.textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
+      this.themeToggle.setAttribute('aria-pressed', String(isDark));
+    });
+
+    this.audioToggle.addEventListener('click', () => {
+      this.audioEnabled = !this.audioEnabled;
+      this.audioToggle.textContent = this.audioEnabled ? '🔇 Disable Audio' : '🔊 Audio Narration';
+      this.audioToggle.setAttribute('aria-pressed', String(this.audioEnabled));
+      if (this.audioEnabled && 'speechSynthesis' in window) this.readStory(this.currentText);
+      else if ('speechSynthesis' in window) speechSynthesis.cancel();
+    });
+  }
+
+  readStory(text) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.85;
+    u.pitch = 1;
+    speechSynthesis.speak(u);
+  }
+
+  startChapter() {
+    this.isTyping = true;
+    this.startTime = Date.now();
+    this.typingInput.disabled = false;
+    this.typingInput.value = '';
+    this.typingInput.focus();
+
+    this.startBtn.style.display = 'none';
+    this.pauseBtn.style.display = 'inline-block';
+    this.chapterComplete.style.display = 'none';
+    this.nextBtn.style.display = 'none';
+
+    this.resetStats();
+    this.feedback.textContent = 'Go — type the story above.';
+    this.feedback.className = 'feedback-text';
+  }
+
+  pauseChapter() {
+    this.isTyping = false;
+    this.typingInput.disabled = true;
+    this.startBtn.style.display = 'inline-block';
+    this.startBtn.textContent = 'Resume';
+    this.pauseBtn.style.display = 'none';
+    this.feedback.textContent = 'Paused — press Resume to continue.';
+  }
+
+  nextChapter() {
+    if (this.currentChapter < this.stories.length - 1) {
+      this.currentChapter++;
+      this.loadChapter();
+      this.nextBtn.style.display = 'none';
+      this.startBtn.style.display = 'inline-block';
+      this.startBtn.textContent = 'Start Chapter';
+      this.pauseBtn.style.display = 'none';
+      this.typingInput.disabled = true;
+      this.typingInput.value = '';
+    } else {
+      // last chapter completed
+      alert("Nice work — you've completed all chapters!");
+    }
+  }
+
+  resetProgress() {
+    this.currentChapter = 0;
+    this.loadChapter();
+    this.startBtn.style.display = 'inline-block';
+    this.startBtn.textContent = 'Start Chapter';
+    this.nextBtn.style.display = 'none';
+    this.pauseBtn.style.display = 'none';
+    this.typingInput.disabled = true;
+    this.typingInput.value = '';
+    this.isTyping = false;
+    this.achievements = [];
+    this.badgesContainer.innerHTML = '';
+    this.achievementsPanel.style.display = 'none';
+    this.feedback.textContent = 'Progress reset.';
+  }
+
+  handleTyping(e) {
+    if (!this.isTyping) return;
+    const typedText = e.target.value;
+    const targetText = this.currentText;
+
+    // words typed (compare each word strictly to target word)
+    const typedWords = typedText.trim() ? typedText.trim().split(/\s+/) : [];
+    const targetWords = targetText.trim().split(/\s+/);
+    let matchedWords = 0;
+    for (let i = 0; i < typedWords.length; i++) {
+      if (i < targetWords.length && typedWords[i] === targetWords[i]) matchedWords++;
+    }
+    this.wordsTyped.textContent = Math.min(matchedWords, targetWords.length);
+
+    // progress
+    const progress = Math.min((typedText.length / targetText.length) * 100, 100);
+    this.progressFill.style.width = progress + '%';
+    this.progressValue.textContent = Math.floor(progress) + '%';
+    this.progressPercent.textContent = Math.floor(progress) + '%';
+    this.progressFill.parentElement.setAttribute('aria-valuenow', Math.floor(progress));
+
+    // accuracy computed per-character up to typed length (only counts typed chars)
+    let correctChars = 0;
+    for (let i = 0; i < typedText.length; i++) {
+      if (i < targetText.length && typedText[i] === targetText[i]) correctChars++;
+    }
+    const accuracy = typedText.length > 0 ? (correctChars / typedText.length) * 100 : 100;
+    this.accuracyValue.textContent = Math.floor(accuracy) + '%';
+
+    // update visual feedback
+    this.typingInput.className = 'typing-input';
+    if (typedText.length > 0) {
+      if (accuracy >= 95) {
+        this.typingInput.classList.add('correct');
+        this.feedback.textContent = 'Great accuracy — keep it up! ✅';
+        this.feedback.className = 'feedback-text positive';
+      } else if (accuracy < 80) {
+        this.typingInput.classList.add('error');
+        this.feedback.textContent = 'Many errors — slow down and focus on accuracy.';
+        this.feedback.className = 'feedback-text negative';
+      } else {
+        this.feedback.textContent = 'Nice — balance speed and accuracy.';
+        this.feedback.className = 'feedback-text';
+      }
+    } else {
+      this.feedback.textContent = 'Start typing the story above...';
+      this.feedback.className = 'feedback-text';
+    }
+
+    // WPM using correct characters (standard 5 chars = 1 word), time in minutes
+    if (this.startTime) {
+      const timeElapsedMin = (Date.now() - this.startTime) / 1000 / 60;
+      const wordsTypedEquiv = correctChars / 5;
+      const wpm = timeElapsedMin > 0 ? Math.max(0, Math.floor(wordsTypedEquiv / timeElapsedMin)) : 0;
+      this.wpmValue.textContent = wpm;
+    }
+
+    // chapter completion
+    if (typedText === targetText) this.completeChapter();
+
+    // achievements
+    this.checkAchievements(typedText, accuracy, parseInt(this.wpmValue.textContent || '0', 10));
+  }
+
+  completeChapter() {
+    this.isTyping = false;
+    this.typingInput.disabled = true;
+    this.chapterComplete.style.display = 'block';
+    this.pauseBtn.style.display = 'none';
+    if (this.currentChapter < this.stories.length - 1) this.nextBtn.style.display = 'inline-block';
+    this.typingInput.classList.add('correct');
+
+    // scroll into view lightly for UX
+    setTimeout(() => this.chapterComplete.scrollIntoView({ behavior:'smooth' }), 300);
+  }
+
+  checkAchievements(typedText, accuracy, wpm) {
+    const earned = [];
+
+    if (wpm >= 30 && !this.achievements.includes('Speed Demon')) earned.push('Speed Demon');
+    if (accuracy >= 98 && !this.achievements.includes('Perfectionist')) earned.push('Perfectionist');
+    if (this.currentChapter === 0 && typedText === this.currentText && !this.achievements.includes('First Steps')) earned.push('First Steps');
+    if (wpm >= 50 && !this.achievements.includes('Lightning Fingers')) earned.push('Lightning Fingers');
+    if (this.currentChapter === this.stories.length - 1 && typedText === this.currentText && !this.achievements.includes('Story Master')) earned.push('Story Master');
+
+    if (earned.length > 0) {
+      this.achievements.push(...earned);
+      this.showAchievements(earned);
+    }
+  }
+
+  showAchievements(achList) {
+    this.achievementsPanel.style.display = 'block';
+    achList.forEach(a => {
+      const badge = document.createElement('div');
+      badge.className = 'badge';
+      const map = {
+        'Speed Demon': '⚡ Speed Demon — 30+ WPM',
+        'Perfectionist': '🎯 Perfectionist — 98%+ Accuracy',
+        'First Steps': '🎉 First Steps — First Chapter Complete',
+        'Lightning Fingers': '⚡ Lightning Fingers — 50+ WPM',
+        'Story Master': '👑 Story Master — All Chapters Complete'
+      };
+      badge.textContent = map[a] || a;
+      this.badgesContainer.appendChild(badge);
+    });
+    setTimeout(()=> this.achievementsPanel.scrollIntoView({behavior:'smooth'}), 700);
+  }
+
+  resetStats() {
+    // ensure these elements exist
+    if (this.progressFill) this.progressFill.style.width = '0%';
+    if (this.progressValue) this.progressValue.textContent = '0%';
+    if (this.accuracyValue) this.accuracyValue.textContent = '100%';
+    if (this.wpmValue) this.wpmValue.textContent = '0';
+    if (this.wordsTyped) this.wordsTyped.textContent = '0';
+    this.totalCharacters = 0;
+    this.correctCharacters = 0;
+    if (this.typingInput) this.typingInput.className = 'typing-input';
+    if (this.feedback) this.feedback.textContent = 'Press Start to begin.';
+    if (this.progressPercent) this.progressPercent.textContent = '0%';
+  }
+}
+
+/* Init on DOM ready */
+document.addEventListener('DOMContentLoaded', () => {
+  const app = new StoryModeTyping();
+
+  // expose for debugging if needed (not required)
+  window.storyApp = app;
+});
+</script>
+</body>
+</html>
